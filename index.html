@@ -1485,4 +1485,71 @@
                 nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-emerald-100 text-emerald-700 hover:bg-emerald-200';
             } else if (currentText === 'Approved') {
                 nextStatus = 'Reject';
-                next
+                nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-rose-100 text-rose-700 hover:bg-rose-200';
+            } else {
+                nextStatus = 'Pending';
+                nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-amber-100 text-amber-700 hover:bg-amber-200';
+            }
+
+            btn.innerText = nextStatus;
+            btn.className = nextClass;
+
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: "updateOvertimeStatus", rowIndex: rowIndex, status: nextStatus })
+            }).catch(err => console.error("Gagal memperbarui status lembur"));
+        }
+
+        function toggleAccordion(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            if (content) content.classList.toggle('hidden');
+            if (icon) icon.classList.toggle('rotate-180');
+        }
+
+        function logout(resetLoginFields = true) {
+            currentUserData = null;
+            selectedBranchFilter = "ALL";
+            selectedReviewStatusFilter = "ALL";
+            reviewClaimsCache = [];
+            currentReviewPage = 1;
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            localStorage.removeItem("user");
+            document.getElementById('dashboardPage').classList.add('hidden');
+            document.getElementById('loginPage').classList.remove('hidden');
+            if (resetLoginFields) {
+                document.getElementById('username').value = "";
+                document.getElementById('password').value = "";
+            }
+        }
+
+        document.addEventListener("visibilitychange", function() {
+            if (!document.hidden && currentUserData) {
+                enforceSessionValidity(true);
+            }
+        });
+
+        window.addEventListener("focus", function() {
+            if (currentUserData) {
+                enforceSessionValidity(true);
+            }
+        });
+
+        setInterval(function() {
+            if (currentUserData) {
+                enforceSessionValidity(true);
+            }
+        }, 60 * 1000);
+
+        window.onload = function() {
+            const validUser = getValidSession();
+            if (validUser) {
+                currentUserData = validUser;
+                loadDashboard(validUser);
+            } else {
+                logout(false);
+            }
+        }
+    </script>
+</body>
+</html>
