@@ -171,6 +171,14 @@
                     </div>
                 </button>
                 <div id="reviewContent" class="hidden p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-1.5" id="reviewStatusFilterGroup">
+                            <button type="button" onclick="setReviewStatusFilter('ALL')" data-filter="ALL" class="review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-600 text-white">Semua</button>
+                            <button type="button" onclick="setReviewStatusFilter('Pending')" data-filter="Pending" class="review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700">Pending</button>
+                            <button type="button" onclick="setReviewStatusFilter('Approved')" data-filter="Approved" class="review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">Approved</button>
+                            <button type="button" onclick="setReviewStatusFilter('Rejected')" data-filter="Rejected" class="review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700">Rejected</button>
+                        </div>
+                    </div>
                     <div id="reviewTableContainer" class="overflow-x-auto">
                         <div class="text-center text-slate-400 py-3 text-xs">Memuat data klaim review...</div>
                     </div>
@@ -211,20 +219,26 @@
 
     <!-- MODAL POPUP FORM KLAIM GOOGLE REVIEW -->
     <div id="reviewModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
                 <h3 class="font-bold text-slate-800 text-base">Form Klaim Poin Review</h3>
                 <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
             </div>
             <form onsubmit="handleReviewSubmit(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Foto Bersama Pelanggan <span class="text-red-500">*</span></label>
-                    <input type="file" id="reviewFile" accept="image/*" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-600 hover:file:bg-amber-100">
-                    <p class="text-[10px] text-slate-400 mt-1">*Pastikan foto memperlihatkan Anda bersama pelanggan yang dikirimkan review-nya.</p>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Akun Google Reviewer <span class="text-red-500">*</span></label>
+                    <input type="text" id="reviewerAccountName" required placeholder="Contoh: Marison Ma / Clinton / daniel" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500">
+                    <p class="text-[10px] text-slate-500 mt-1">Tulis nama akun Google pengulas persis seperti yang tampil di ulasan (bukan sekadar nomor meja).</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pelanggan / Catatan Review (Opsional)</label>
-                    <input type="text" id="customerNote" placeholder="Contoh: Pak Budi / Meja 5" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Screenshot Ulasan Terbit <span class="text-red-500">*</span></label>
+                    <input type="file" id="reviewFile" accept="image/*" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-600 hover:file:bg-amber-100">
+                    <p class="text-[10px] text-slate-500 mt-1">Upload screenshot ulasan yang sudah terbit dan terlihat <strong>nama akun pengulas</strong> serta <strong>rating bintang / teks ulasan</strong> (rating bintang saja tanpa teks tetap valid; hindari foto poin Local Guides +5/+14 poin &amp; dilarang memfoto wajah tamu).</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Meja / Waktu Layanan (Opsional)</label>
+                    <input type="text" id="serviceNote" placeholder="Contoh: Meja 5 / ±21:20" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-amber-500">
+                    <p class="text-[10px] text-slate-400 mt-1">Info singkat area/meja atau perkiraan jam layanan untuk menjaga privasi tamu.</p>
                 </div>
                 <div class="flex justify-end space-x-2 pt-2">
                     <button type="button" onclick="closeReviewModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600">Batal</button>
@@ -291,6 +305,7 @@
 
         let currentUserData = null;
         let selectedBranchFilter = "ALL";
+        let selectedReviewStatusFilter = "ALL";
         let knownAreasList = [];
         let reviewClaimsCache = [];
         let currentReviewPage = 1;
@@ -599,7 +614,9 @@
         function loadDashboard(user) {
             currentUserData = user;
             selectedBranchFilter = "ALL";
+            selectedReviewStatusFilter = "ALL";
             currentReviewPage = 1;
+            updateReviewFilterButtons();
             document.getElementById('loginPage').classList.add('hidden');
             document.getElementById('dashboardPage').classList.remove('hidden');
             document.getElementById('welcomeName').innerText = `Halo, ${user.name}`;
@@ -668,11 +685,20 @@
             if (!enforceSessionValidity(true)) return;
 
             const btn = document.getElementById('submitReviewBtn');
+            const reviewerInput = document.getElementById('reviewerAccountName');
+            const serviceNoteInput = document.getElementById('serviceNote');
             const fileInput = document.getElementById('reviewFile');
-            const customerNote = document.getElementById('customerNote').value;
+
+            const reviewerAccountName = reviewerInput ? reviewerInput.value.trim() : "";
+            const serviceNote = serviceNoteInput ? serviceNoteInput.value.trim() : "";
+
+            if (!reviewerAccountName) {
+                Swal.fire('Perhatian', 'Silakan isi Nama Akun Google Reviewer terlebih dahulu.', 'warning');
+                return;
+            }
 
             if (!fileInput.files || fileInput.files.length === 0) {
-                Swal.fire('Perhatian', 'Silakan pilih foto bersama pelanggan terlebih dahulu.', 'warning');
+                Swal.fire('Perhatian', 'Silakan pilih screenshot bukti ulasan terlebih dahulu.', 'warning');
                 return;
             }
 
@@ -694,7 +720,8 @@
                 name: currentUserData.name,
                 department: currentUserData.department,
                 statusArea: currentUserData.statusArea,
-                customerNote: customerNote,
+                reviewerAccountName: reviewerAccountName,
+                serviceNote: serviceNote,
                 fileData: fileData,
                 fileName: fileName
             };
@@ -706,10 +733,18 @@
                 });
                 const res = await response.json();
                 if (res.success) {
-                    Swal.fire('Berhasil!', 'Klaim poin Google Review Anda berhasil terkirim dan menunggu approval Manager.', 'success');
+                    const dupWarning = res.duplicateStatus === "Potensi Duplikat"
+                        ? "<br><span class='text-amber-700 font-semibold text-xs'>Catatan: Nama akun reviewer ini sudah pernah tercatat sebelumnya dan akan ditandai untuk dicek Admin.</span>"
+                        : "";
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        html: `Klaim poin Google Review Anda berhasil terkirim dan menunggu validasi.${dupWarning}`
+                    });
                     closeReviewModal();
                     document.getElementById('reviewFile').value = "";
-                    document.getElementById('customerNote').value = "";
+                    document.getElementById('reviewerAccountName').value = "";
+                    document.getElementById('serviceNote').value = "";
                     currentReviewPage = 1;
                     fetchReviewClaims();
                 } else {
@@ -721,6 +756,71 @@
                 btn.disabled = false;
                 btn.innerText = "Kirim Klaim Poin";
             }
+        }
+
+        function copyReviewerName(reviewerName) {
+            if (!reviewerName || reviewerName === "-") return;
+            const cleanText = String(reviewerName);
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cleanText).then(() => {
+                    if (typeof Swal !== "undefined") {
+                        Swal.fire({
+                            toast: true,
+                            position: "top-end",
+                            icon: "success",
+                            title: `Tersalin: ${cleanText}`,
+                            showConfirmButton: false,
+                            timer: 1500
+                        });
+                    }
+                }).catch(() => fallbackCopyText(cleanText));
+            } else {
+                fallbackCopyText(cleanText);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const tempInput = document.createElement("input");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand("copy");
+            } catch (err) {}
+            document.body.removeChild(tempInput);
+        }
+
+        function updateReviewFilterButtons() {
+            const buttons = document.querySelectorAll(".review-filter-btn");
+            buttons.forEach(btn => {
+                const filterVal = btn.getAttribute("data-filter");
+                if (filterVal === selectedReviewStatusFilter) {
+                    btn.className = "review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-600 text-white";
+                } else {
+                    btn.className = "review-filter-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700";
+                }
+            });
+        }
+
+        function setReviewStatusFilter(statusFilter) {
+            selectedReviewStatusFilter = statusFilter;
+            currentReviewPage = 1;
+            updateReviewFilterButtons();
+            renderReviewClaimsPage();
+        }
+
+        function getFilteredReviewClaims() {
+            if (selectedReviewStatusFilter === "ALL") {
+                return reviewClaimsCache;
+            }
+            return reviewClaimsCache.filter(item => {
+                const st = (item.status || "Pending").toLowerCase();
+                if (selectedReviewStatusFilter === "Rejected") {
+                    return st.indexOf("reject") !== -1;
+                }
+                return st === selectedReviewStatusFilter.toLowerCase();
+            });
         }
 
         function showStatusLogPopup(logText, validatorText, validatedAtText) {
@@ -749,10 +849,11 @@
             if (!container || !currentUserData) return;
 
             const canApprove = isSupervisorRole(currentUserData.role);
-            const totalData = reviewClaimsCache.length;
+            const filteredList = getFilteredReviewClaims();
+            const totalData = filteredList.length;
 
             if (totalData === 0) {
-                container.innerHTML = `<div class="text-center text-slate-400 py-3 text-xs">Belum ada riwayat klaim poin Google Review untuk cakupan ini.</div>`;
+                container.innerHTML = `<div class="text-center text-slate-400 py-3 text-xs">Tidak ada data klaim poin Google Review untuk filter ini.</div>`;
                 return;
             }
 
@@ -762,14 +863,15 @@
 
             const startIdx = (currentReviewPage - 1) * REVIEW_PAGE_SIZE;
             const endIdx = Math.min(startIdx + REVIEW_PAGE_SIZE, totalData);
-            const pageData = reviewClaimsCache.slice(startIdx, endIdx);
+            const pageData = filteredList.slice(startIdx, endIdx);
 
             let html = `<table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-amber-50/50 text-slate-500 border-b border-slate-200">
                         ${canApprove ? '<th class="p-2.5">Nama Staff</th><th class="p-2.5">Cabang</th>' : ''}
                         <th class="p-2.5">Tanggal</th>
-                        <th class="p-2.5">Catatan / Pelanggan</th>
+                        <th class="p-2.5">Akun Reviewer</th>
+                        <th class="p-2.5">Catatan Layanan</th>
                         <th class="p-2.5">Bukti Foto</th>
                         <th class="p-2.5">Poin</th>
                         <th class="p-2.5">Status</th>
@@ -778,7 +880,7 @@
                 </thead>
                 <tbody>`;
 
-            pageData.forEach((row, idx) => {
+            pageData.forEach((row) => {
                 let badgeStyle = "bg-amber-50 text-amber-600";
                 if (row.status === "Approved") badgeStyle = "bg-emerald-50 text-emerald-600";
                 if (row.status.includes("Reject")) badgeStyle = "bg-rose-50 text-rose-600";
@@ -793,25 +895,42 @@
                     if (row.status === 'Approved') btnClass = 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200';
                     if (row.status.includes('Reject')) btnClass = 'bg-rose-100 text-rose-700 hover:bg-rose-200';
 
-                    statusBadge = `<button onclick="toggleReviewClaimStatus(this, ${row.rowIndex}, ${startIdx + idx})" class="px-2 py-1 rounded text-[10px] font-bold transition ${btnClass}">${escapeHtml(row.status)}</button>`;
+                    statusBadge = `<button onclick="toggleReviewClaimStatus(this, ${row.rowIndex})" class="px-2 py-1 rounded text-[10px] font-bold transition ${btnClass}">${escapeHtml(row.status)}</button>`;
                 } else {
                     statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeStyle}">${escapeHtml(row.status)}</span>`;
                 }
+
+                const reviewerNameRaw = row.reviewerAccount && row.reviewerAccount !== "-" ? row.reviewerAccount : "";
+                const reviewerDisplay = reviewerNameRaw
+                    ? `<div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-slate-800">${escapeHtml(reviewerNameRaw)}</span>
+                        <button type="button" onclick="copyReviewerName(${JSON.stringify(reviewerNameRaw)})" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800 text-[10px] font-semibold transition" title="Salin nama reviewer">Salin</button>
+                       </div>`
+                    : `<span class="text-slate-400">-</span>`;
+
+                const dupBadge = row.isPotentialDuplicate
+                    ? `<div class="mt-1"><span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">⚠️ Potensi Duplikat (${row.duplicateCount || 2}x)</span></div>`
+                    : "";
+
+                const serviceInfo = row.serviceNote && row.serviceNote !== "-"
+                    ? escapeHtml(row.serviceNote)
+                    : escapeHtml(row.customerNote || "-");
 
                 let validatorInfo = "-";
                 if (row.validatedBy || row.statusLog) {
                     const vName = escapeHtml(row.validatedBy || "-");
                     const vTime = row.validatedAt ? `<div class="text-[10px] text-slate-400">${escapeHtml(row.validatedAt)}</div>` : "";
                     const logBtn = row.statusLog
-                        ? `<button type="button" onclick="openCachedLog(${startIdx + idx})" class="text-[10px] text-amber-700 hover:underline font-semibold mt-0.5">Lihat Log</button>`
+                        ? `<button type="button" onclick="openRowLogByIndex(${row.rowIndex})" class="text-[10px] text-amber-700 hover:underline font-semibold mt-0.5">Lihat Log</button>`
                         : "";
                     validatorInfo = `<div class="whitespace-nowrap">${vName}${vTime}${logBtn}</div>`;
                 }
 
-                html += `<tr class="border-b border-slate-100 hover:bg-slate-50">
+                html += `<tr class="border-b border-slate-100 hover:bg-slate-50 ${row.isPotentialDuplicate ? 'bg-amber-50/30' : ''}">
                     ${canApprove ? `<td class="p-2.5 font-semibold text-slate-700">${escapeHtml(row.name)}</td><td class="p-2.5 text-slate-500 whitespace-nowrap">${escapeHtml(row.statusArea || '-')}</td>` : ''}
                     <td class="p-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(row.timestamp)}</td>
-                    <td class="p-2.5 text-slate-600">${escapeHtml(row.customerNote)}</td>
+                    <td class="p-2.5">${reviewerDisplay}${dupBadge}</td>
+                    <td class="p-2.5 text-slate-600">${serviceInfo}</td>
                     <td class="p-2.5">${photoLink}</td>
                     <td class="p-2.5 font-bold text-amber-600">+${row.points}</td>
                     <td class="p-2.5">${statusBadge}</td>
@@ -840,15 +959,15 @@
             container.innerHTML = html;
         }
 
-        function openCachedLog(cacheIndex) {
-            const row = reviewClaimsCache[cacheIndex];
+        function openRowLogByIndex(rowIndex) {
+            const row = reviewClaimsCache.find(item => item.rowIndex === rowIndex);
             if (!row) return;
             showStatusLogPopup(row.statusLog, row.validatedBy, row.validatedAt);
         }
 
         function changeReviewPage(targetPage) {
             if (!enforceSessionValidity(true)) return;
-            const totalPages = Math.max(1, Math.ceil(reviewClaimsCache.length / REVIEW_PAGE_SIZE));
+            const totalPages = Math.max(1, Math.ceil(getFilteredReviewClaims().length / REVIEW_PAGE_SIZE));
             if (targetPage < 1 || targetPage > totalPages) return;
             currentReviewPage = targetPage;
             renderReviewClaimsPage();
@@ -893,7 +1012,7 @@
             }
         }
 
-        function toggleReviewClaimStatus(btn, rowIndex, cacheIndex) {
+        function toggleReviewClaimStatus(btn, rowIndex) {
             if (!enforceSessionValidity(true)) return;
 
             let currentText = btn.innerText.trim();
@@ -919,13 +1038,7 @@
                 })
             })
             .then(res => res.json())
-            .then(res => {
-                if (res && res.success && reviewClaimsCache[cacheIndex]) {
-                    reviewClaimsCache[cacheIndex].status = nextStatus;
-                    reviewClaimsCache[cacheIndex].validatedBy = res.validatedBy || reviewClaimsCache[cacheIndex].validatedBy;
-                    reviewClaimsCache[cacheIndex].validatedAt = res.validatedAt || reviewClaimsCache[cacheIndex].validatedAt;
-                    reviewClaimsCache[cacheIndex].statusLog = res.statusLog || reviewClaimsCache[cacheIndex].statusLog;
-                }
+            .then(() => {
                 fetchReviewClaims();
             })
             .catch(err => console.error("Gagal memperbarui status klaim review"));
@@ -1372,70 +1485,4 @@
                 nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-emerald-100 text-emerald-700 hover:bg-emerald-200';
             } else if (currentText === 'Approved') {
                 nextStatus = 'Reject';
-                nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-rose-100 text-rose-700 hover:bg-rose-200';
-            } else {
-                nextStatus = 'Pending';
-                nextClass = 'px-2.5 py-1 rounded text-[10px] font-bold transition bg-amber-100 text-amber-700 hover:bg-amber-200';
-            }
-
-            btn.innerText = nextStatus;
-            btn.className = nextClass;
-
-            fetch(WEB_APP_URL, {
-                method: 'POST',
-                body: JSON.stringify({ action: "updateOvertimeStatus", rowIndex: rowIndex, status: nextStatus })
-            }).catch(err => console.error("Gagal memperbarui status lembur"));
-        }
-
-        function toggleAccordion(contentId, iconId) {
-            const content = document.getElementById(contentId);
-            const icon = document.getElementById(iconId);
-            if (content) content.classList.toggle('hidden');
-            if (icon) icon.classList.toggle('rotate-180');
-        }
-
-        function logout(resetLoginFields = true) {
-            currentUserData = null;
-            selectedBranchFilter = "ALL";
-            reviewClaimsCache = [];
-            currentReviewPage = 1;
-            localStorage.removeItem(SESSION_STORAGE_KEY);
-            localStorage.removeItem("user");
-            document.getElementById('dashboardPage').classList.add('hidden');
-            document.getElementById('loginPage').classList.remove('hidden');
-            if (resetLoginFields) {
-                document.getElementById('username').value = "";
-                document.getElementById('password').value = "";
-            }
-        }
-
-        document.addEventListener("visibilitychange", function() {
-            if (!document.hidden && currentUserData) {
-                enforceSessionValidity(true);
-            }
-        });
-
-        window.addEventListener("focus", function() {
-            if (currentUserData) {
-                enforceSessionValidity(true);
-            }
-        });
-
-        setInterval(function() {
-            if (currentUserData) {
-                enforceSessionValidity(true);
-            }
-        }, 60 * 1000);
-
-        window.onload = function() {
-            const validUser = getValidSession();
-            if (validUser) {
-                currentUserData = validUser;
-                loadDashboard(validUser);
-            } else {
-                logout(false);
-            }
-        }
-    </script>
-</body>
-</html>
+                next
